@@ -12,11 +12,11 @@ from models.base_llm import BaseLLM
 UNIMEDVL_ROOT = os.environ.get("UNIMEDVL_ROOT", "/vol/biomedic/users/zs125/projects/BrainVLM/code/UniMedVL/codes")
 sys.path.append(UNIMEDVL_ROOT)
 
-from modeling.unimedvl import BagelConfig, Bagel, Qwen2Config, Qwen2ForCausalLM, SiglipVisionConfig, SiglipVisionModel
-from modeling.qwen2 import Qwen2Tokenizer
-from modeling.autoencoder import load_ae
-from data.data_utils import add_special_tokens
-from evaluation.vlm.utils import process_conversation, build_transform
+from .modeling.unimedvl import BagelConfig, Bagel, Qwen2Config, Qwen2ForCausalLM, SiglipVisionConfig, SiglipVisionModel
+from .modeling.qwen2 import Qwen2Tokenizer
+from .modeling.autoencoder import load_ae
+from .data.data_utils import add_special_tokens
+from .evaluation.vlm.utils import process_conversation, build_transform
 from accelerate import infer_auto_device_map, load_checkpoint_and_dispatch, init_empty_weights, dispatch_model
 from safetensors.torch import load_file, save_file
 
