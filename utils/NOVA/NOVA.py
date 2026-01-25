@@ -102,6 +102,7 @@ class NOVA(BaseDataset):
             # Fetch Bounding Boxes
             # Returns all boxes for this slice: list of [x, y, w, h]
             bboxes = []
+            bbox_rows = None
             if self.enable_bbox:
                 bbox_rows = bbox_gold[bbox_gold['filename'] == filename]
                 for _, row in bbox_rows.iterrows():
