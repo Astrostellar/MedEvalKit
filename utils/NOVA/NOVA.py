@@ -101,11 +101,12 @@ class NOVA(BaseDataset):
 
             # Fetch Bounding Boxes
             # Returns all boxes for this slice: list of [x, y, w, h]
-            bbox_rows = bbox_gold[bbox_gold['filename'] == filename]
             bboxes = []
-            for _, row in bbox_rows.iterrows():
-                # Storing as [x, y, w, h] to match input CSV format
-                bboxes.append([row['x'], row['y'], row['width'], row['height']])
+            if self.enable_bbox:
+                bbox_rows = bbox_gold[bbox_gold['filename'] == filename]
+                for _, row in bbox_rows.iterrows():
+                    # Storing as [x, y, w, h] to match input CSV format
+                    bboxes.append([row['x'], row['y'], row['width'], row['height']])
 
             try:
                 image, _, _ = read_image(filename=img_path, bbox=bbox_rows)
