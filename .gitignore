@@ -1,0 +1,16 @@
+.DS_Store
+*pyc
+datas
+eval_results
+weights
+*.tgz
+*.zip
+*/**/__pycache__
+*/*.pyc
+*/**/*.pyc
+*/**/**/*.pyc
+*/**/**/**/*.pyc
+*/**/**/**/**/*.pyc
+*/*.so*
+*/**/*.so*
+*/**/*.dylib*
