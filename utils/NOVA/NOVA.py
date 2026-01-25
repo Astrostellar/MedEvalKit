@@ -19,7 +19,7 @@ def read_image(filename=None, bbox=None):
 
     # Read image with opencv
     image = cv2.cvtColor(cv2.imread(f"{image_name}"), cv2.COLOR_BGR2RGB)
-    if bbox is not None:
+    if bbox is not None and len(bbox) > 0:
         # draw bounding box if provided
         for x, y, w, h in zip(bbox["x"], bbox["y"], bbox["width"], bbox["height"]):
             cv2.rectangle(image, (round(x), round(y)), (round(x + w), round(y + h)), (255, 215, 0), 2)  # gold color in BGR
