@@ -20,7 +20,7 @@ import os
 import yaml
 
 from data.data_utils import add_special_tokens, pil_img2rgb
-from modeling.unimedvl import (
+from models.UniMedVL.modeling.unimedvl import (
     BagelConfig, 
     Bagel, 
     Qwen2Config, 
@@ -28,10 +28,10 @@ from modeling.unimedvl import (
     SiglipVisionConfig, 
     SiglipVisionModel,
 )
-from modeling.qwen2 import Qwen2Tokenizer
+from models.UniMedVL.modeling.qwen2 import Qwen2Tokenizer
 from safetensors.torch import load_file
 
-from data.transforms import ImageTransform
+from models.UniMedVL.data.transforms import ImageTransform
 
 
 def load_model_and_tokenizer(args):
