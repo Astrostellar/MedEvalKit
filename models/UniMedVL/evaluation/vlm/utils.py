@@ -19,7 +19,7 @@
 import os
 import yaml
 
-from data.data_utils import add_special_tokens, pil_img2rgb
+from models.UniMedVL.data.data_utils import add_special_tokens, pil_img2rgb
 from models.UniMedVL.modeling.unimedvl import (
     BagelConfig, 
     Bagel, 
