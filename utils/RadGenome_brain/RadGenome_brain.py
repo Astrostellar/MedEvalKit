@@ -12,7 +12,7 @@ from ..utils import save_json, extract, judger, get_compare_messages, bleu
 from ..question_formats import get_multiple_choice_prompt
 from ..utils import save_json,extract,judge_multi_choice
 
-task_list = ["Captioning", "Impression", "Diagnosis"]
+task_list = ["Captioning", "Impression", "Diagnosis", "CombinedDiagnosis"]
 
 modality_name_map = {
     't1n': 'T1',
@@ -149,6 +149,46 @@ class RadGenomeBrain(BaseDataset):
                     'images': images,
                     "case_id": filename,
                     "question": "Based on the MRI images, which description best fits the diagnosis?",
+                    "options": {
+                        'A': 'Glioblastoma',
+                        'B': 'Meningioma',
+                        'C': 'Metastatic tumor',
+                        'D': 'Small patchy infarct',
+                        'E': 'Periventricular white matter degeneration',
+                        'F': 'Normal'
+                    },
+                    "answer": correct_answer
+                }
+            elif self.task == "CombinedDiagnosis":
+                question = "Based on the MRI images, which description best fits the diagnosis? The descriptions of each MRI is provided below:\n"
+                images = []
+                # retrieve the result from task 1
+                for modality in modality_wise_info[filename].keys():
+                    task_1_result = os.path.join('eval_results', self.output_path.split('/')[-5], modality_name_map[modality], self.output_path.split('/')[-3], 'RadGenome_brain/task_1/results.json')
+                    with open(task_1_result, 'r') as f:
+                        task_1_dict = json.load(f)
+                    description = [x['response'] for x in task_1_dict if x['case_id']==filename][0]
+                    question += f"{modality_name_map[modality]}: {description}\n"
+
+                    img_path_subdir = os.path.join(self.dataset_path, self.image_subdir, f'{filename}-{modality}.png')
+                    image, _, _ = read_image(filename=img_path_subdir)
+                    images.append(image)
+
+                if '-GLI-' in filename:
+                    correct_answer = 'A'
+                elif '-MEN-' in filename:
+                    correct_answer = 'B'
+                elif '-MET-' in filename:
+                    correct_answer = 'C'
+                elif 'strokecase' in filename:
+                    correct_answer = 'D'
+                else:
+                    correct_answer = 'E'
+                
+                sample = {
+                    'images': images,
+                    "case_id": filename,
+                    "question": question,
                     "options": {
                         'A': 'Glioblastoma',
                         'B': 'Meningioma',
