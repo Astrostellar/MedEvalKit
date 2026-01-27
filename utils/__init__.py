@@ -24,3 +24,4 @@ from .MedFrameQA.MedFrameQA import MedFrameQA
 from .Radrestruct.Radrestruct import Radrestruct
 from .NOVA.NOVA import NOVA
 from .NOVA_translation.NOVA_translation import NOVA_translation
+from .RadGenome_brain.RadGenome_brain import RadGenomeBrain

@@ -25,10 +25,11 @@ from utils import (
     Radrestruct,
     NOVA,
     NOVA_translation,
+    RadGenomeBrain,
     )
 
 #eval_MedQA_USMLE
-def prepare_benchmark(model,eval_dataset,eval_dataset_path,eval_output_path):
+def prepare_benchmark(model,eval_dataset,eval_dataset_path,eval_output_path,modalities=None):
     # Hallu,Geometry3k
     supported_dataset = ["MMMU-Medical-test","MMMU-Medical-val","PATH_VQA","PMC_VQA","VQA_RAD","SLAKE","MedQA_USMLE","MedMCQA","PubMedQA","OmniMedVQA","Medbullets_op4","Medbullets_op5","MedXpertQA-Text","MedXpertQA-MM","SuperGPQA""HealthBench","IU_XRAY","CheXpert_Plus","MIMIC_CXR","CMB","CMExam","CMMLU","MedQA_MCMLE","MedFrameQA"]
 
@@ -115,6 +116,8 @@ def prepare_benchmark(model,eval_dataset,eval_dataset_path,eval_output_path):
         dataset = NOVA(model,eval_dataset_path,eval_output_path)
     elif eval_dataset == "NOVA_translation":
         dataset = NOVA_translation(model,eval_dataset_path,eval_output_path)
+    elif eval_dataset == "RadGenome_brain":
+        dataset = RadGenomeBrain(model,eval_dataset_path,eval_output_path,modalities=modalities)
     else:
         print(f"unknown eval dataset {eval_dataset}, we only support {supported_dataset}")
         dataset = None

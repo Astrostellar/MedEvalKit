@@ -30,6 +30,8 @@ def main():
     parser = ArgumentParser()
     parser.add_argument('--eval_datasets', type=parse_eval_datasets, default=['MMMU'],
                     help='name of eval dataset')
+    parser.add_argument('--modalities', type=str, default=None,
+                    help='modalities for RadGenome_brain dataset, split by comma, e.g., T1,T2,FLAIR')
     parser.add_argument('--datasets_path', type=str, default="benchmarks",
                     help='path of eval dataset')
     parser.add_argument('--task_idx', type=str, default='1',
@@ -122,10 +124,10 @@ def main():
         set_seed(args.seed)
         print(f'evaluating on {eval_dataset}...')
 
-        eval_dataset_path = os.path.join(args.datasets_path,eval_dataset) if args.datasets_path != "hf" else None
+        eval_dataset_path = args.datasets_path
         eval_output_path = os.path.join(args.output_path,eval_dataset,'task_'+str(args.task_idx))
         os.makedirs(eval_output_path, exist_ok=True)
-        benchmark = prepare_benchmark(model,eval_dataset,eval_dataset_path,eval_output_path)
+        benchmark = prepare_benchmark(model,eval_dataset,eval_dataset_path,eval_output_path,args.modalities)
         benchmark.load_data()
         final_results = benchmark.eval() if benchmark else {}
         print(f'final results on {eval_dataset}: {final_results}')

@@ -1,18 +1,18 @@
 #!/bin/bash
 # MMMU-Medical-test,MMMU-Medical-val,PMC_VQA,MedQA_USMLE,MedMCQA,PubMedQA,OmniMedVQA,Medbullets_op4,Medbullets_op5,MedXpertQA-Text,MedXpertQA-MM,SuperGPQA,HealthBench,IU_XRAY,CheXpert_Plus,MIMIC_CXR,CMB,CMExam,CMMLU,MedQA_MCMLE,VQA_RAD,SLAKE,PATH_VQA,MedFrameQA,Radrestruct
-EVAL_DATASETS="NOVA" 
-DATASETS_PATH="hf"
+EVAL_DATASETS="RadGenome_brain" 
+MODALITIES="T1,T2"
+DATASETS_PATH="/media/damoxing/che-liu-fileset/szy_projects/projects/VLMReasoning/data/RadGenome-Brain_MRI/ResViT_T1__T2"
 TASK_IDX="3"  # 1: Localization, 2: Captioning, 3: Reasoning
 ENABLE_BBOX="False"
 
 # TestModel,Qwen2-VL,Qwen2.5-VL,BiMediX2,LLava_Med,Huatuo,InternVL,Llama-3.2,LLava,Janus,HealthGPT,BiomedGPT,Vllm_Text,MedGemma,Med_Flamingo,MedDr
-MODEL_NAME="MedGemma"
-WEIGHT_NAME="medgemma-1.5-4b-it"
-OUTPUT_PATH="eval_results/bbox_$ENABLE_BBOX/$WEIGHT_NAME"
+MODEL_NAME="Qwen2.5-VL"
+WEIGHT_NAME="Lingshu-7B"
+OUTPUT_PATH="eval_results/$MODALITIES/$WEIGHT_NAME"
 MODEL_PATH="weights/$WEIGHT_NAME"
 
 #vllm setting
-CUDA_VISIBLE_DEVICES="0"
 TENSOR_PARALLEL_SIZE="1"
 USE_VLLM="FALSE"
 
@@ -43,6 +43,7 @@ BASE_URL="https://api.openai.com/v1"
 python eval.py \
     --eval_datasets "$EVAL_DATASETS" \
     --datasets_path "$DATASETS_PATH" \
+    --modalities "$MODALITIES" \
     --task_idx "$TASK_IDX" \
     --enable_bbox "$ENABLE_BBOX" \
     --output_path "$OUTPUT_PATH" \
