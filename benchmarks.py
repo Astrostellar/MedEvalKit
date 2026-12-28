@@ -31,9 +31,17 @@ from utils import (
 #eval_MedQA_USMLE
 def prepare_benchmark(model,eval_dataset,eval_dataset_path,eval_output_path,modalities=None):
     # Hallu,Geometry3k
-    supported_dataset = ["MMMU-Medical-test","MMMU-Medical-val","PATH_VQA","PMC_VQA","VQA_RAD","SLAKE","MedQA_USMLE","MedMCQA","PubMedQA","OmniMedVQA","Medbullets_op4","Medbullets_op5","MedXpertQA-Text","MedXpertQA-MM","SuperGPQA""HealthBench","IU_XRAY","CheXpert_Plus","MIMIC_CXR","CMB","CMExam","CMMLU","MedQA_MCMLE","MedFrameQA"]
+    supported_dataset = ["MMMU-Medical-test","MMMU-Medical-val","PATH_VQA","PMC_VQA","VQA_RAD","SLAKE","MedQA_USMLE","MedMCQA","PubMedQA","OmniMedVQA","Medbullets_op4","Medbullets_op5","MedXpertQA-Text","MedXpertQA-MM","SuperGPQA""HealthBench","IU_XRAY","CheXpert_Plus","MIMIC_CXR","CMB","CMExam","CMMLU","MedQA_MCMLE","MedFrameQA","BrainTRACE","NeuroQA"]
 
-    if eval_dataset in ["MMMU-Medical-test", "MMMU-Medical-val"]:
+    if eval_dataset == "NeuroQA" or eval_dataset.startswith("NeuroQA-"):
+        from utils.NeuroQA.NeuroQA import NeuroQA
+        dataset = NeuroQA(model, eval_dataset_path, eval_output_path, modalities, eval_dataset.partition("-")[2])
+
+    elif eval_dataset == "BrainTRACE":
+        from utils.BrainTRACE.BrainTRACE import BrainTRACE
+        dataset = BrainTRACE(model, eval_dataset_path, eval_output_path)
+
+    elif eval_dataset in ["MMMU-Medical-test", "MMMU-Medical-val"]:
         if eval_dataset_path:
             eval_dataset_path = eval_dataset_path.replace(eval_dataset,"MMMU")
         _ , subset , split = eval_dataset.split("-")

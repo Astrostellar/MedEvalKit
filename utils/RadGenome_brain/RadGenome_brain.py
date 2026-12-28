@@ -48,8 +48,8 @@ class RadGenomeBrain(BaseDataset):
         self.model = model
         self.output_path = output_path
         # Use the local path provided or default to generic
-        self.dataset_path = '/'.join(dataset_path.split('/')[:-1]) if dataset_path else r'../../data/RadGenome-Brain_MRI'
-        self.image_subdir = dataset_path.split('/')[-1]
+        self.dataset_path = '/'.join(dataset_path.split('/')[:-2]) if dataset_path else r'../../data/RadGenome-Brain_MRI'
+        self.image_subdir = '/'.join(dataset_path.split('/')[-2:])
         task_idx = int(os.environ.get("task_idx", "1"))
         self.task = task_list[task_idx-1]  # Options: Modality-wise Captioning, Impression, Diagnosis
         self.samples = []

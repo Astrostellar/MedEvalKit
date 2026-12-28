@@ -1,15 +1,19 @@
 #!/bin/bash
 # MMMU-Medical-test,MMMU-Medical-val,PMC_VQA,MedQA_USMLE,MedMCQA,PubMedQA,OmniMedVQA,Medbullets_op4,Medbullets_op5,MedXpertQA-Text,MedXpertQA-MM,SuperGPQA,HealthBench,IU_XRAY,CheXpert_Plus,MIMIC_CXR,CMB,CMExam,CMMLU,MedQA_MCMLE,VQA_RAD,SLAKE,PATH_VQA,MedFrameQA,Radrestruct
 EVAL_DATASETS="RadGenome_brain"
-MODALITIES="T1,T2,FLAIR,T1CE"
-DATASETS_PATH="/media/damoxing/che-liu-fileset/szy_projects/projects/VLMReasoning/data/RadGenome-Brain_MRI/slice_test"
-TASK_IDX="4"  # 1: Localization, 2: Captioning, 3: Reasoning
+MODALITIES="T1,"
+DATASETS_PATH="/vol/biomedic/users/zs125/projects/BrainVLM/data/RadGenome-Brain_MRI/images/slice_test"
+TASK_IDX="2"  # 1: Localization, 2: Captioning, 3: Reasoning
 ENABLE_BBOX="False"
 
 # TestModel,Qwen2-VL,Qwen2.5-VL,BiMediX2,LLava_Med,Huatuo,InternVL,Llama-3.2,LLava,Janus,HealthGPT,BiomedGPT,Vllm_Text,MedGemma,Med_Flamingo,MedDr
-MODEL_NAME="Qwen2.5-VL"
-WEIGHT_NAME="Lingshu-7B"
-OUTPUT_PATH="eval_results/gt_image_description/$MODALITIES/$WEIGHT_NAME"
+# MODEL_NAME="GPT"
+# WEIGHT_NAME="Lingshu-7B"
+# MODEL_PATH="gpt-4o"
+# OUTPUT_PATH="eval_results/ori_image/$MODALITIES/$MODEL_PATH"
+MODEL_NAME="UniMedVL"
+WEIGHT_NAME="checkpoint_s3"
+OUTPUT_PATH="eval_results/Unibrain_s3/T1/$WEIGHT_NAME"
 MODEL_PATH="weights/$WEIGHT_NAME"
 
 #vllm setting

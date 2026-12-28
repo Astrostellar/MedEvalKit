@@ -9,7 +9,7 @@ import difflib
 import asyncio
 import random
 
-from google import genai
+# from google import genai
 from tqdm import tqdm
 from tqdm.asyncio import tqdm_asyncio
 from nltk.translate.meteor_score import single_meteor_score

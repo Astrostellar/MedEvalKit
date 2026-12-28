@@ -80,6 +80,8 @@ class UniMedVL(BaseLLM):
         checkpoint_path = os.path.join(self.model_path, "ema_bf16.safetensors")
         if not os.path.exists(checkpoint_path):
             checkpoint_path = os.path.join(self.model_path, "model.safetensors")
+        if not os.path.exists(checkpoint_path):
+            checkpoint_path = os.path.join(self.model_path, "ema.safetensors")
             
         cpu_device_map = {name: "cpu" for name, _ in model.named_parameters()}
         model = load_checkpoint_and_dispatch(
@@ -91,23 +93,30 @@ class UniMedVL(BaseLLM):
         self.model = dispatch_model(model, device_map={"": target_device})
         self.model.eval()
 
+    def _load_image(self, image: Any) -> Image.Image:
+        if isinstance(image, (str, os.PathLike)):
+            return Image.open(image).convert("RGB")
+        if isinstance(image, Image.Image):
+            return image.convert("RGB")
+        raise TypeError(f"Unsupported image type for UniMedVL: {type(image).__name__}")
+
     def process_messages(self, messages: Dict[str, Any]):
         """Formats MedEvalKit messages for UniMedVL."""
         prompt = messages.get("system", "") + "\n" + messages.get("prompt", "")
-        
-        # Handle Image
-        image = messages.get("image")
-        if isinstance(image, str):
-            image = Image.open(image).convert('RGB')
-        elif image is not None:
-            image = image.convert('RGB')
-            
-        return image, prompt
+
+        if "image" in messages:
+            images = [self._load_image(messages["image"])]
+        elif "images" in messages:
+            images = [self._load_image(image) for image in messages["images"]]
+        else:
+            images = []
+
+        return images, prompt
 
     def generate_output(self, messages: Dict[str, Any]) -> str:
-        image, prompt = self.process_messages(messages)
-        
-        images_list, conversation = process_conversation([image], prompt)
+        images, prompt = self.process_messages(messages)
+
+        images_list, conversation = process_conversation(images, prompt)
         
         response = self.model.chat(
             self.tokenizer,

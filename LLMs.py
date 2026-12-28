@@ -167,6 +167,12 @@ class UniMedVLWrapper:
         from models.UniMedVL.UniMedVL import UniMedVL
         return UniMedVL(model_path, args)
 
+@LLMRegistry.register("Lance")
+class LanceWrapper:
+    def __new__(cls, model_path: str, args: Any) -> Any:
+        from models.Lance.Lance import Lance
+        return Lance(model_path, args)
+
 def init_llm(args):
     try:
         model_class = LLMRegistry.get_model(args.model_name)
