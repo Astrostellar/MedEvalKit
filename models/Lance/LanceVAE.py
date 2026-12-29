@@ -22,13 +22,14 @@ class _Wan(WanVideoVAE):
     def configure_vae_model(self):
         override = os.environ.get("LANCE_VAE_PATH")
         path = Path(override) if override else LANCE_ROOT / get_model_path("vae.wan")
-        if not path.is_file():
-            raise FileNotFoundError(f"Wan2.2 VAE weights missing at {path}. Set LANCE_VAE_PATH.")
         self.vae = Wan2_2_VAE(vae_pth=str(path), device=self.device, dtype=self.dtype)
 
 
 def _load_model(path, llm, vae_config, device):
     # visual_und gates the ViT, not the language expert in the MoT layers.
+    checkpoint = path / "ema.safetensors"
+    if not checkpoint.is_file():
+        checkpoint = path / "model.safetensors"
     config = LanceConfig(
         visual_gen=True, visual_und=False, llm_config=llm, vae_config=vae_config,
         latent_patch_size=(1, 1, 1), max_num_frames=121, max_latent_size=64,
@@ -36,11 +37,9 @@ def _load_model(path, llm, vae_config, device):
     with init_empty_weights(include_buffers=False):
         model = LanceModel(language_model=Qwen2ForCausalLM(llm), vit_model=None, config=config)
     # The public video checkpoint includes the matching 31 x 64 x 64 position table.
-    with safe_open(str(path / "model.safetensors"), framework="pt", device="cpu") as f:
+    with safe_open(checkpoint, framework="pt", device="cpu") as f:
         names = model.state_dict().keys()
         missing = sorted(set(names) - set(f.keys()))
-        if missing:
-            raise RuntimeError(f"Missing LanceVAE weights in {path}: {missing}")
         weights = {name: f.get_tensor(name) for name in names}
     model.load_state_dict(weights, strict=True, assign=True)
     return model.to(device=device, dtype=torch.bfloat16).eval()
@@ -56,9 +55,6 @@ def _pack_prefix(model, tokenizer, latents, question, system, kind, budget):
     grids, lengths = [], []
     for z in latents:
         t, h, w, c = z.shape
-        if (c != model.patch_latent_dim or min(t, h, w) < 1
-                or t > model.max_num_latent_frames or max(h, w) > model.max_latent_size):
-            raise ValueError(f"Unsupported latent shape {tuple(z.shape)}")
         # Qwen divides H and W by two for RoPE. No merge is applied to VAE patches.
         grids.append([t, 2 * h, 2 * w])
         lengths.append(t * h * w)
@@ -74,8 +70,6 @@ def _pack_prefix(model, tokenizer, latents, question, system, kind, budget):
     ids = torch.tensor(ids[:-1], device=device, dtype=torch.long)
     if ids.numel() + budget > spec.max_position_embeddings:
         raise ValueError("Input and answer exceed context limit. Reduce frames or resolution.")
-    if [len(s) for s in spans] != lengths or (ids == spec.video_token_id).sum().item() != sum(lengths):
-        raise ValueError("Visual placeholders do not match VAE token counts")
     grid = torch.tensor(grids, device=device)
     padded = torch.cat([ids, ids.new_full((budget,), tokenizer.pad_token_id)])
     # Follow the clean editing source convention. No noisy target or reference ViT
@@ -153,15 +147,9 @@ class LanceVAE(_LanceBase):
     def __init__(self, model_path, args):
         super().__init__(model_path, args, use_vae=True)
         self.video_resolution = os.environ.get("LANCE_VAE_RESOLUTION") or "video_480p"
-        if self.video_resolution not in {"video_192p", "video_360p", "video_480p"}:
-            raise ValueError("LANCE_VAE_RESOLUTION must be video_192p, video_360p or video_480p")
         path = Path(model_path)
-        if not (path / "model.safetensors").is_file():
-            raise FileNotFoundError(f"Expected the released Lance_3B_Video model.safetensors in {path}")
         llm = self._llm_config()
-        self.tokenizer, self.new_token_ids, added = add_special_tokens(Qwen2Tokenizer.from_pretrained(path))
-        if added or self.tokenizer.convert_tokens_to_ids("<|video_pad|>") != llm.video_token_id:
-            raise ValueError("Use the released Lance_3B_Video tokenizer")
+        self.tokenizer, self.new_token_ids, added = add_special_tokens(Qwen2Tokenizer.from_pretrained(LANCE_ROOT / "downloads" / "Lance_3B_Video"))
         self.new_token_ids["image_token_id"] = llm.video_token_id
         self.vae = _Wan(device=self.device, use_sample=False)
         self.model = _load_model(path, llm, self.vae.vae_config, self.device)

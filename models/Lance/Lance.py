@@ -85,7 +85,7 @@ class _LanceBase(BaseLLM):
     video_resolution = "video_480p"
     def __init__(self, model_path, args, *, use_vae):
         super().__init__()
-        self.device = torch.cuda.current_device()
+        self.device = torch.device("cuda", torch.cuda.current_device())
         self.max_new_tokens = getattr(args, "max_new_tokens", 256)
         self.model_args = ModelArguments(
             model_path=model_path,
