@@ -82,8 +82,6 @@ class NeuroQA(BaseDataset):
         super().__init__()
         self.model = model
         self.mode = mode or "video"
-        if self.mode not in ("video", "images", "text"):
-            raise ValueError("NeuroQA expects --modalities video, images or text")
         config = getattr(getattr(model, "llm", None), "config", None)
         self.model_name = Path(getattr(config, "_name_or_path", "")).name or type(model).__name__
         root = ROOT if not dataset_path or dataset_path == "benchmarks" else Path(dataset_path)
@@ -157,6 +155,7 @@ class NeuroQA(BaseDataset):
                 response = generate_video(model, **message)
             else:
                 [response] = model.generate_outputs([message])
+            print('prompt: ', message["prompt"], 'response: ', response)
             result.update(prompt=message["prompt"], response=response)
         return results
 

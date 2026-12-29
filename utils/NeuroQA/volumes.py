@@ -37,7 +37,7 @@ def as_images(volume, n_slices=16):
         index = round(i * (len(volume) - 1) / max(n_slices - 1, 1))
         plane = volume[index].astype(np.float64)
         positive = plane[plane > 0]
-        lo, hi = np.percentile(positive, [1, 99]) if positive.size else (plane.min(), plane.max())
+        lo, hi = np.percentile(positive, [0, 99.5]) if positive.size else (plane.min(), plane.max())
         pixels = np.clip((plane - lo) / max(hi - lo, 1e-6), 0, 1)
         # rot90 on nibabel's (x, y) plane equals flipud on SimpleITK's (y, x).
         image = Image.fromarray((np.flipud(pixels) * 255).astype(np.uint8))

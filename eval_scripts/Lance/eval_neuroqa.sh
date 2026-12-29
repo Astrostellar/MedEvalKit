@@ -4,11 +4,7 @@ set -euo pipefail
 # Run from any directory with the MedEvalKit and Lance dependencies available.
 # EVAL_DATASETS=NeuroQA-BraTS-GLI or NeuroQA-BraTS-MEN selects one test split.
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
-mode=${1:-video}
-if (( $# > 1 )) || [[ $mode != video && $mode != images ]]; then
-    echo "Usage: $0 [video|images]" >&2
-    exit 2
-fi
+mode=${1:-images} # images or video
 
 model_path=${MODEL_PATH:-"${LANCE_ROOT:-$root/../Lance}/downloads/Lance_3B_Video"}
 datasets_path=${DATASETS_PATH:-"$root/../../data/NeuroQA"}
