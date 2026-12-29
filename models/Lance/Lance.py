@@ -46,7 +46,9 @@ class _MessageDataset(ValidationDataset):
         return self[0]
 
     def get_video_tensor_online(self, media_url, vision_stream, worker_id=0, element_dtype="image"):
-        visual = self.visuals[media_url]
+        return self.load_visual(self.visuals[media_url], vision_stream, element_dtype, worker_id)
+    
+    def load_visual(self, visual, vision_stream, element_dtype, worker_id=0):
         if isinstance(visual, (str, os.PathLike)):
             return super().get_video_tensor_online(os.fspath(visual), vision_stream, worker_id, element_dtype)
 
@@ -54,7 +56,10 @@ class _MessageDataset(ValidationDataset):
         frames = [visual] if element_dtype == "image" else visual
         if len(frames) == 0:
             raise ValueError("Lance received an empty video")
-        tensor = self.vit_transform([_rgb_frame(frame) for frame in frames])
+        rgb = [_rgb_frame(frame) for frame in frames]
+        if vision_stream == "vae_video":
+            return self.transform(rgb)
+        tensor = self.vit_transform(rgb)
         if tensor.shape[1] % 2:
             tensor = torch.cat([tensor, tensor[:, -1:]], dim=1)
         return tensor
@@ -76,8 +81,9 @@ def _rgb_frame(frame):
     return frame.convert("RGB")
 
 
-class Lance(BaseLLM):
-    def __init__(self, model_path, args):
+class _LanceBase(BaseLLM):
+    video_resolution = "video_480p"
+    def __init__(self, model_path, args, *, use_vae):
         super().__init__()
         self.device = torch.cuda.current_device()
         self.max_new_tokens = getattr(args, "max_new_tokens", 256)
@@ -87,8 +93,64 @@ class Lance(BaseLLM):
             vit_path=str(LANCE_ROOT / get_model_path("vit.qwen2_5_vl")),
         )
         self.inference_args = InferenceArguments(
-            visual_gen=False, apply_qwen_2_5_vl_pos_emb=True, text_template=True, use_KVcache=True,
+            visual_gen=use_vae, visual_und=not use_vae, apply_qwen_2_5_vl_pos_emb=True,
+            text_template=True, use_KVcache=True,
+         )
+
+    def _llm_config(self):
+        args = self.model_args
+        llm_config = Qwen2Config.from_json_file(LANCE_ROOT / "downloads" / "Lance_3B_Video" / "llm_config.json")
+        llm_config.layer_module = args.layer_module
+        llm_config.qk_norm = args.llm_qk_norm
+        llm_config.qk_norm_und = args.llm_qk_norm_und
+        llm_config.qk_norm_gen = args.llm_qk_norm_gen
+        llm_config.tie_word_embeddings = args.tie_word_embeddings
+        llm_config.freeze_und = self.inference_args.freeze_und
+        llm_config.apply_qwen_2_5_vl_pos_emb = self.inference_args.apply_qwen_2_5_vl_pos_emb
+        return llm_config
+
+    def _prepare_request(self, messages):
+        """Accept image(s) as paths/PIL and video(s) as paths or pre-sampled RGB frames."""
+        keys = [key for key in ("image", "images", "video", "videos") if key in messages]
+        key = keys[0]
+        modality = key.removesuffix("s")
+        visuals = messages[key] if key.endswith("s") else [messages[key]]
+
+        config = DataConfig(
+            vit_patch_size=self.model_args.vit_patch_size,
+            vit_patch_size_temporal=self.model_args.vit_patch_size_temporal,
+            vit_max_num_patch_per_side=self.model_args.vit_max_num_patch_per_side,
         )
+        config.task = f"x2t_{modality}"
+        config.text_template = self.inference_args.text_template
+        if modality == "image":
+            config.resolution = "image_768res"
+            default_system = "Look at the image carefully and answer the question."
+        else:
+            config.resolution = self.video_resolution
+            default_system = "Watch the video carefully and answer the question."
+
+        dataset = _MessageDataset(
+            jsonl_path=None,
+            tokenizer=self.tokenizer,
+            data_args=DataArguments(),
+            model_args=self.model_args,
+            training_args=self.inference_args,
+            new_token_ids=self.new_token_ids,
+            dataset_config=config,
+        )
+        return dataset, visuals, modality, messages.get("system") or default_system
+
+    def generate_video(self, videos, prompt):
+        return self.generate_output({"videos": videos, "prompt": prompt})
+
+    def generate_outputs(self, messages_list):
+        return [self.generate_output(message) for message in messages_list]
+
+class Lance(_LanceBase):
+    def __init__(self, model_path, args):
+        super().__init__(model_path, args, use_vae=False)
+        self.model_args.vit_path = str(LANCE_ROOT / get_model_path("vit.qwen2_5_vl"))
         self._load_model()
 
     def _load_model(self):
@@ -98,14 +160,7 @@ class Lance(BaseLLM):
         if not checkpoint.is_file():
             checkpoint = path / "model.safetensors"
 
-        llm_config = Qwen2Config.from_json_file(path / "llm_config.json")
-        llm_config.layer_module = args.layer_module
-        llm_config.qk_norm = args.llm_qk_norm
-        llm_config.qk_norm_und = args.llm_qk_norm_und
-        llm_config.qk_norm_gen = args.llm_qk_norm_gen
-        llm_config.tie_word_embeddings = args.tie_word_embeddings
-        llm_config.freeze_und = self.inference_args.freeze_und
-        llm_config.apply_qwen_2_5_vl_pos_emb = self.inference_args.apply_qwen_2_5_vl_pos_emb
+        llm_config = self._llm_config()
         vit_config = Qwen2_5_VLVisionConfig.from_pretrained(args.vit_path)
         config = LanceConfig(visual_gen=False, visual_und=True, llm_config=llm_config, vit_config=vit_config)
 
@@ -128,7 +183,7 @@ class Lance(BaseLLM):
         if missing:
             raise RuntimeError(f"Missing Lance weights in {checkpoint}: {missing}")
 
-        tokenizer = Qwen2Tokenizer.from_pretrained(path)
+        tokenizer = Qwen2Tokenizer.from_pretrained(LANCE_ROOT / "downloads" / "Lance_3B_Video")
         self.tokenizer, self.new_token_ids, added = add_special_tokens(tokenizer)
         if added:
             model.language_model.resize_token_embeddings(len(self.tokenizer))
@@ -137,39 +192,10 @@ class Lance(BaseLLM):
         self.new_token_ids["image_token_id"] = llm_config.video_token_id
         model.update_tokenizer(self.tokenizer)
         self.model = model.to(device=self.device, dtype=torch.bfloat16).eval()
-
+ 
     def process_messages(self, messages):
-        """Accept image(s) as paths/PIL and video(s) as paths or pre-sampled RGB frames."""
-        keys = [key for key in ("image", "images", "video", "videos") if key in messages]
-        key = keys[0]
-        modality = key.removesuffix("s")
-        visuals = messages[key] if key.endswith("s") else [messages[key]]
-
-        config = DataConfig(
-            vit_patch_size=self.model_args.vit_patch_size,
-            vit_patch_size_temporal=self.model_args.vit_patch_size_temporal,
-            vit_max_num_patch_per_side=self.model_args.vit_max_num_patch_per_side,
-        )
-        config.task = f"x2t_{modality}"
-        config.text_template = self.inference_args.text_template
-        if modality == "image":
-            config.resolution = "image_768res"
-            default_system = "Look at the image carefully and answer the question."
-        else:
-            config.resolution = "video_480p"
-            default_system = "Watch the video carefully and answer the question."
-
-        dataset = _MessageDataset(
-            jsonl_path=None,
-            tokenizer=self.tokenizer,
-            data_args=DataArguments(),
-            model_args=self.model_args,
-            training_args=self.inference_args,
-            new_token_ids=self.new_token_ids,
-            dataset_config=config,
-        )
-        sample = dataset.pack(visuals, modality, messages.get("system") or default_system, messages["prompt"])
-        # Only the patchified tokens are consumed. Keep the full frames off the GPU.
+        dataset, visuals, modality, system = self._prepare_request(messages)
+        sample = dataset.pack(visuals, modality, system, messages["prompt"])
         sample.pop("vit_video_tensors")
         return simple_custom_collate([sample])
 
@@ -202,6 +228,3 @@ class Lance(BaseLLM):
                 index=data["index"],
             )
         return self.tokenizer.decode(sequences[0][:, 0]).replace("<|im_end|>", "").strip()
-
-    def generate_outputs(self, messages_list):
-        return [self.generate_output(message) for message in messages_list]

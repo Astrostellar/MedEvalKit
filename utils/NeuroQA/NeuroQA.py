@@ -11,7 +11,7 @@ from tqdm import tqdm
 from ..base_dataset import BaseDataset
 from .score import ROOT, official, read_questions, score
 from .volumes import as_images, as_video, read_volume
-
+from string import ascii_uppercase
 
 BRATS = ("BraTS-GLI", "BraTS-MEN")
 SEQUENCES = {"T1w": "t1n", "T2w": "t2w"}
@@ -46,18 +46,24 @@ def sequences(q, assigned):
         return required
     return ["T1w", "T2w"]
 
-
 def question_prompt(q):
     question = q["question"]
     if q["question_type"] == "MCQ":
-        choices = "\n".join(f"{letter}. {option}" for letter, option in zip("ABCD", official.options(q)))
-        return f"{question}\n{choices}\nRespond with the option letter only."
+        choices = []
+        for i, option in enumerate(official.options(q)):
+            text = str(option).strip()
+            if not text.endswith((".", "?", "!")):
+                text += "."
+            choices.append(f"({ascii_uppercase[i]}) {text}")
+        return f"{question} Options: {' '.join(choices)}\nAnswer with one option letter."
     if q["question_type"] == "YN":
-        return f"{question}\nRespond with Yes or No only."
-    return f"{question}\nRespond with a concise answer only."
-
+        return f"{question}\nAnswer with Yes or No only."
+    return f"{question}\nGive a concise answer."
 
 def generate_video(model, videos, prompt):
+    native = getattr(model, "generate_video", None)
+    if callable(native):
+        return native(videos=videos, prompt=prompt)
     # MedEvalKit's Qwen2.5-VL wrapper otherwise treats a video-only message as text.
     content = [{"type": "video"} for _ in videos] + [{"type": "text", "text": prompt}]
     text = model.processor.apply_chat_template(

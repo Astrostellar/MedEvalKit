@@ -173,6 +173,12 @@ class LanceWrapper:
         from models.Lance.Lance import Lance
         return Lance(model_path, args)
 
+@LLMRegistry.register("LanceVAE")
+class LanceVAEWrapper:
+    def __new__(cls, model_path: str, args: Any) -> Any:
+        from models.Lance.LanceVAE import LanceVAE
+        return LanceVAE(model_path, args)
+
 def init_llm(args):
     try:
         model_class = LLMRegistry.get_model(args.model_name)

@@ -31,13 +31,13 @@ training data. NeuroQA documents BraTS 2024 and additional MNI preprocessing.
 These runs use the supplied scans directly, so comparisons with the paper
 should account for that difference.
 
-- **Video** (default) uses the UniBrain3D positive-voxel 0th–99.5th percentile
+- **Video** (default) uses the UniBrain3D positive-voxel percentile
   window over the whole volume and Lance validation frame selection. Each
   155-slice volume gives 77 axial RGB frames at a nominal 12 fps. The adapter
   passes one video per sequence to the Qwen2.5-VL processor with resampling
   disabled. Qwen handles spatial resizing and temporal patch padding.
 - **Images** uses BrainTRACE's 16 evenly spaced axial slices per scan,
-  1st–99th positive percentiles per slice, rotation and 512-pixel thumbnail
+  positive percentiles per slice, rotation and 512-pixel thumbnail
   cap. The Hugging Face wrapper receives 16 or 32 PIL images in memory.
 - **Text** gives the same question and answer instructions without scans or
   sequence descriptions. This is a model run separate from the majority
